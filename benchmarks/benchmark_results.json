@@ -1,0 +1,15 @@
+{
+  "dataset_samples": 1200,
+  "dataset_sha256": "80cb9830f1dfdb180fedf7f5",
+  "full_fanout_champion": "hist_gbdt",
+  "full_fanout_heldout_f1": 0.8699,
+  "full_fanout_cpu_millicores": 1900,
+  "full_fanout_wall_ms": 419.56,
+  "budgeted_champion": "random_forest",
+  "budgeted_heldout_f1": 0.8739,
+  "budgeted_cpu_millicores": 950,
+  "budgeted_wall_ms": 219.9,
+  "cpu_budget_savings_pct": 50.0,
+  "audit_chain_valid": true,
+  "argo_manifests_valid": true
+}

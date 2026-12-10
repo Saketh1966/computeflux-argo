@@ -1,0 +1,79 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: computeflux-ml-dag-
+  labels:
+    app: computeflux
+    pipeline: ml-retraining
+spec:
+  entrypoint: ml-pipeline-dag
+  serviceAccountName: argo-workflow
+  ttlStrategy:
+    secondsAfterCompletion: 3600
+  arguments:
+    parameters:
+      - name: seed
+        value: "42"
+      - name: cpu-budget-millicores
+        value: "2000"
+  templates:
+    - name: ml-pipeline-dag
+      dag:
+        tasks:
+          - name: prepare-splits
+            template: prepare-dataset
+          - name: train-candidate-fanout
+            depends: "prepare-splits"
+            template: train-single-candidate
+            withParam: '[{"model":"logistic_l2","cpu_mc":250},{"model":"random_forest","cpu_mc":700},{"model":"hist_gbdt","cpu_mc":950}]'
+            arguments:
+              parameters:
+                - name: model_spec
+                  value: "{{item}}"
+          - name: promote-champion
+            depends: "train-candidate-fanout"
+            template: evaluate-and-promote
+
+    - name: prepare-dataset
+      retryStrategy:
+        limit: "2"
+        retryPolicy: Always
+      container:
+        image: computeflux/worker:0.1.0
+        command: ["computeflux", "prepare-data"]
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+    - name: train-single-candidate
+      inputs:
+        parameters:
+          - name: model_spec
+      retryStrategy:
+        limit: "3"
+        backoff:
+          duration: "5s"
+          factor: 2
+      container:
+        image: computeflux/worker:0.1.0
+        command: ["computeflux", "train-trial", "--spec", "{{inputs.parameters.model_spec}}"]
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+    - name: evaluate-and-promote
+      container:
+        image: computeflux/worker:0.1.0
+        command: ["computeflux", "promote-champion"]
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"

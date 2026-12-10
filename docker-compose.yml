@@ -1,0 +1,10 @@
+services:
+  computeflux-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      COMPUTEFLUX_DB_PATH: /app/data/computeflux.db
+      COMPUTEFLUX_API_KEY: ${COMPUTEFLUX_API_KEY:-dev-computeflux-key-change-me}
+    volumes:
+      - ./data:/app/data
